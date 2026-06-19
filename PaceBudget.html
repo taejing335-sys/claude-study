@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PaceBudget - 소비 페이스 가계부</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary: #6366f1;
+  --primary-d: #4f46e5;
+  --primary-l: #eef2ff;
+  --green: #10b981;
+  --green-l: #ecfdf5;
+  --yellow: #f59e0b;
+  --yellow-l: #fffbeb;
+  --red: #ef4444;
+  --red-l: #fef2f2;
+  --bg: #f1f5f9;
+  --card: #fff;
+  --txt: #1e293b;
+  --txt2: #64748b;
+  --txt3: #94a3b8;
+  --bdr: #e2e8f0;
+  --r: 16px;
+  --r-sm: 10px;
+  --sh: 0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
+  --sh-lg: 0 10px 30px rgba(0,0,0,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-size:14px}
+body{font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5;overflow-x:hidden}
+
+/* ── LOGIN ── */
+#login-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;background:linear-gradient(145deg,#6366f1 0%,#8b5cf6 60%,#a78bfa 100%)}
+.login-card{background:#fff;border-radius:24px;padding:44px 36px;width:100%;max-width:420px;box-shadow:var(--sh-lg);text-align:center}
+.login-logo{font-size:52px;margin-bottom:14px;animation:bounce 1.5s infinite alternate}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+.login-title{font-size:30px;font-weight:900;color:var(--txt);letter-spacing:-0.5px;margin-bottom:6px}
+.login-title span{color:var(--primary)}
+.login-sub{color:var(--txt2);margin-bottom:32px;font-size:15px;line-height:1.7}
+.login-input{width:100%;padding:15px 18px;border:2px solid var(--bdr);border-radius:var(--r-sm);font-size:16px;outline:none;transition:.2s;font-family:inherit;color:var(--txt);background:#fff}
+.login-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+.login-input::placeholder{color:var(--txt3)}
+.btn-login{margin-top:12px;width:100%;padding:15px;border:none;border-radius:var(--r-sm);background:linear-gradient(135deg,var(--primary),var(--primary-d));color:#fff;font-size:16px;font-weight:700;cursor:pointer;transition:.2s;font-family:inherit}
+.btn-login:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(99,102,241,.4)}
+.login-features{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left}
+.login-feat{padding:10px 12px;background:var(--bg);border-radius:8px;font-size:12px;color:var(--txt2)}
+.login-feat-icon{font-size:18px;margin-bottom:4px}
+
+/* ── MAIN LAYOUT ── */
+#main-screen{display:none;min-height:100vh;flex-direction:column}
+.sidebar{display:none}
+
+/* HEADER */
+.app-header{background:#fff;padding:12px 20px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.header-left{display:flex;align-items:center;gap:10px}
+.header-logo{font-size:20px;font-weight:900;color:var(--primary)}
+.header-title{font-size:17px;font-weight:700;color:var(--txt)}
+.header-month{display:flex;align-items:center;gap:6px}
+.btn-icon{background:none;border:none;cursor:pointer;padding:6px 8px;border-radius:8px;color:var(--txt2);font-size:17px;transition:.15s;line-height:1}
+.btn-icon:hover{background:var(--bg)}
+.month-label{font-size:14px;font-weight:700;color:var(--txt);min-width:68px;text-align:center}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:16px 16px 88px}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--bdr);display:flex;z-index:200;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 4px 6px;cursor:pointer;border:none;background:none;color:var(--txt3);transition:.15s;-webkit-appearance:none}
+.nav-btn.active{color:var(--primary)}
+.nav-icon{font-size:20px;margin-bottom:1px;line-height:1}
+.nav-label{font-size:10px;font-weight:600;letter-spacing:-0.2px}
+
+/* FAB */
+.fab{position:fixed;bottom:72px;right:20px;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-d));color:#fff;border:none;font-size:26px;cursor:pointer;box-shadow:0 4px 16px rgba(99,102,241,.45);z-index:150;display:flex;align-items:center;justify-content:center;transition:.2s;line-height:1}
+.fab:hover{transform:scale(1.08);box-shadow:0 6px 20px rgba(99,102,241,.55)}
+.fab:active{transform:scale(.95)}
+
+/* ── CARDS ── */
+.card{background:var(--card);border-radius:var(--r);padding:16px;box-shadow:var(--sh);margin-bottom:12px}
+.card-title{font-size:12px;font-weight:700;color:var(--txt2);margin-bottom:14px;text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;gap:6px}
+.card-title-lg{font-size:15px;font-weight:700;color:var(--txt);margin-bottom:14px}
+
+/* HERO CARD */
+.hero-card{background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 100%);color:#fff;border-radius:var(--r);padding:20px;margin-bottom:12px;position:relative;overflow:hidden}
+.hero-card::after{content:'';position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08)}
+.hero-card::before{content:'';position:absolute;bottom:-20px;left:-10px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.06)}
+.hero-label{font-size:12px;opacity:.8;margin-bottom:5px;font-weight:500}
+.hero-amount{font-size:36px;font-weight:900;letter-spacing:-1px;margin-bottom:6px;position:relative}
+.hero-sub{font-size:13px;opacity:.88;position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.status-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(255,255,255,.2);backdrop-filter:blur(4px)}
+
+/* STATUS BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.badge-green{background:var(--green-l);color:#065f46}
+.badge-yellow{background:var(--yellow-l);color:#92400e}
+.badge-red{background:var(--red-l);color:#991b1b}
+.text-green{color:var(--green)}
+.text-red{color:var(--red)}
+.text-yellow{color:var(--yellow)}
+.text-muted{color:var(--txt2)}
+
+/* SUMMARY GRID */
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.summary-box{background:var(--card);border-radius:var(--r);padding:14px 12px;box-shadow:var(--sh);text-align:center}
+.sum-label{font-size:11px;color:var(--txt2);margin-bottom:4px;font-weight:500}
+.sum-val{font-size:17px;font-weight:800;line-height:1.2}
+.sum-diff{font-size:11px;margin-top:3px;font-weight:600}
+
+/* GAUGE */
+.gauge-card{background:var(--card);border-radius:var(--r);padding:16px;box-shadow:var(--sh);margin-bottom:12px}
+.gauge-wrap{position:relative;display:flex;flex-direction:column;align-items:center}
+.gauge-svg{overflow:visible}
+.gauge-label{text-align:center;margin-top:8px}
+.gauge-pct{font-size:28px;font-weight:900;letter-spacing:-1px}
+.gauge-desc{font-size:13px;color:var(--txt2);margin-top:2px}
+
+/* CATEGORY BARS */
+.cat-bar{margin-bottom:14px}
+.cat-bar:last-child{margin-bottom:0}
+.cat-bar-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.cat-bar-name{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.cat-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.cat-bar-amt{font-size:13px;font-weight:700}
+.cat-bar-track{background:var(--bg);border-radius:4px;height:7px;overflow:hidden}
+.cat-bar-fill{height:100%;border-radius:4px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.cat-bar-meta{display:flex;justify-content:space-between;margin-top:3px;font-size:11px;color:var(--txt2)}
+
+/* LAST MONTH COMPARE */
+.compare-row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.compare-side{text-align:center}
+.compare-amt{font-size:17px;font-weight:800}
+.compare-lbl{font-size:11px;color:var(--txt2);margin-top:1px}
+.compare-arrow{font-size:22px;color:var(--txt3)}
+.compare-result{margin-top:12px;padding:10px 14px;background:var(--bg);border-radius:var(--r-sm);text-align:center;font-size:13px;font-weight:600}
+
+/* ── CALENDAR ── */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-nav-title{font-size:16px;font-weight:800}
+.cal-dow-row{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:4px}
+.cal-dow{text-align:center;font-size:11px;font-weight:700;color:var(--txt2);padding:4px 0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-cell{min-height:52px;background:var(--card);border-radius:8px;padding:5px 4px;cursor:pointer;transition:.15s;border:2px solid transparent}
+.cal-cell:hover{background:#f8fafc}
+.cal-cell.today{border-color:var(--primary)}
+.cal-cell.selected{background:var(--primary-l);border-color:var(--primary)}
+.cal-cell.other{opacity:.3;pointer-events:none}
+.cal-cell.has-data{}
+.cal-num{font-size:12px;font-weight:700;line-height:1.2}
+.cal-cell.today .cal-num{color:var(--primary)}
+.cal-cell.sun .cal-num{color:var(--red)}
+.cal-cell.sat .cal-num{color:var(--primary)}
+.cal-amt{font-size:9px;color:var(--txt2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-dot{display:flex;gap:2px;margin-top:2px;flex-wrap:wrap}
+.cal-dot-item{width:4px;height:4px;border-radius:50%}
+
+/* DAY PANEL */
+.day-panel{background:var(--card);border-radius:var(--r);padding:16px;margin-top:12px;box-shadow:var(--sh)}
+.day-panel-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.day-panel-title{font-size:15px;font-weight:800}
+.day-panel-total{font-size:15px;font-weight:800;color:var(--primary)}
+
+/* EXPENSE ITEMS */
+.exp-item{display:flex;align-items:center;padding:10px 0;border-bottom:1px solid var(--bdr)}
+.exp-item:last-of-type{border-bottom:none}
+.exp-cat-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.exp-info{flex:1;min-width:0;margin-left:10px}
+.exp-cat-name{font-size:11px;color:var(--txt2);font-weight:500}
+.exp-memo{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exp-time{font-size:10px;color:var(--txt3)}
+.exp-right{text-align:right;flex-shrink:0}
+.exp-amount{font-size:14px;font-weight:800}
+.exp-actions{display:flex;gap:4px;margin-top:3px;justify-content:flex-end}
+.btn-xs{background:none;border:1px solid var(--bdr);border-radius:5px;padding:2px 7px;font-size:11px;cursor:pointer;color:var(--txt2);font-family:inherit;transition:.15s}
+.btn-xs:hover{background:var(--bg)}
+.btn-xs.del:hover{background:var(--red-l);color:var(--red);border-color:var(--red)}
+
+/* ── RECORDS ── */
+.date-group{margin-bottom:14px}
+.date-group-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:0 2px}
+.date-lbl{font-size:13px;font-weight:700;color:var(--txt2)}
+.date-total{font-size:13px;font-weight:700;color:var(--txt)}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat-box{background:var(--card);border-radius:var(--r);padding:14px 12px;box-shadow:var(--sh);text-align:center}
+.stat-val{font-size:20px;font-weight:900;line-height:1.1;margin-bottom:3px}
+.stat-lbl{font-size:11px;color:var(--txt2);font-weight:500}
+
+/* ── CATEGORIES ── */
+.cat-item{display:flex;align-items:center;padding:12px 14px;background:var(--card);border-radius:var(--r-sm);margin-bottom:8px;box-shadow:var(--sh)}
+.cat-icon-wrap{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.cat-info{flex:1;min-width:0;margin-left:10px}
+.cat-name{font-size:14px;font-weight:700}
+.cat-meta{font-size:11px;color:var(--txt2);margin-top:1px}
+.cat-acts{display:flex;gap:6px;flex-shrink:0}
+
+/* PROGRESS BAR */
+.prog-bar{background:var(--bg);border-radius:4px;height:6px;overflow:hidden;margin-top:5px}
+.prog-fill{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+
+/* ── SETTINGS ── */
+.set-section{margin-bottom:16px}
+.set-item{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--bdr)}
+.set-item:last-child{border-bottom:none}
+.set-label{font-size:15px;font-weight:500}
+.set-val{font-size:14px;color:var(--primary);font-weight:700}
+
+/* ── MODALS ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}
+.modal{background:#fff;border-radius:24px 24px 0 0;padding:24px 20px 32px;width:100%;max-width:640px;max-height:88vh;overflow-y:auto;animation:slideUp .28s cubic-bezier(.4,0,.2,1)}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.modal-title{font-size:18px;font-weight:800}
+.modal-close{background:var(--bg);border:none;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;color:var(--txt2);transition:.15s}
+.modal-close:hover{background:var(--bdr)}
+
+/* FORM */
+.form-group{margin-bottom:16px}
+.form-label{font-size:13px;font-weight:700;color:var(--txt2);margin-bottom:7px;display:block}
+.form-input{width:100%;padding:13px 15px;border:2px solid var(--bdr);border-radius:var(--r-sm);font-size:15px;outline:none;transition:.2s;font-family:inherit;color:var(--txt);background:#fff}
+.form-input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.form-select{width:100%;padding:13px 15px;border:2px solid var(--bdr);border-radius:var(--r-sm);font-size:15px;outline:none;background:#fff;cursor:pointer;font-family:inherit;color:var(--txt);appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.form-select:focus{border-color:var(--primary)}
+.form-hint{font-size:12px;color:var(--txt2);margin-top:6px}
+.btn-primary{width:100%;padding:14px;border:none;border-radius:var(--r-sm);background:linear-gradient(135deg,var(--primary),var(--primary-d));color:#fff;font-size:16px;font-weight:700;cursor:pointer;transition:.2s;font-family:inherit;margin-top:4px}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(99,102,241,.35)}
+.btn-secondary{width:100%;padding:13px;border:2px solid var(--bdr);border-radius:var(--r-sm);background:#fff;color:var(--txt);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:8px}
+
+/* COLOR PICKER */
+.color-grid{display:flex;flex-wrap:wrap;gap:8px}
+.col-opt{width:30px;height:30px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:.2s;flex-shrink:0}
+.col-opt.sel{border-color:var(--txt);transform:scale(1.2)}
+
+/* TYPE TOGGLE */
+.type-toggle{display:flex;background:var(--bg);border-radius:8px;padding:3px;gap:3px}
+.type-btn{flex:1;padding:8px;border-radius:6px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:600;color:var(--txt2);transition:.15s;font-family:inherit}
+.type-btn.active{background:#fff;color:var(--primary);box-shadow:var(--sh)}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:48px 24px;color:var(--txt2)}
+.empty-ico{font-size:52px;margin-bottom:14px}
+.empty-title{font-size:16px;font-weight:700;color:var(--txt);margin-bottom:6px}
+.empty-sub{font-size:13px;color:var(--txt2)}
+
+/* ADD BUTTON */
+.btn-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border:2px dashed var(--primary);border-radius:var(--r-sm);background:var(--primary-l);color:var(--primary);font-size:14px;font-weight:700;cursor:pointer;transition:.15s;font-family:inherit;margin-top:4px}
+.btn-add:hover{background:#e0e7ff}
+
+/* TOAST */
+.toast{position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-20px);background:#1e293b;color:#fff;padding:10px 20px;border-radius:100px;font-size:13px;font-weight:600;z-index:400;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* RESPONSIVE DESKTOP */
+@media(min-width:768px){
+  #main-screen{flex-direction:row}
+  .sidebar{display:flex;flex-direction:column;width:240px;background:#fff;border-right:1px solid var(--bdr);position:fixed;top:0;left:0;height:100vh;padding:0;z-index:200;overflow:hidden}
+  .sidebar-header{padding:20px 20px 16px;border-bottom:1px solid var(--bdr)}
+  .sidebar-logo{font-size:22px;font-weight:900;color:var(--txt);letter-spacing:-.5px}
+  .sidebar-logo span{color:var(--primary)}
+  .sidebar-user{font-size:13px;color:var(--txt2);margin-top:3px}
+  .sidebar-nav{flex:1;padding:12px 12px;overflow-y:auto}
+  .side-btn{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:10px;cursor:pointer;transition:.15s;color:var(--txt2);font-size:14px;font-weight:600;border:none;background:none;width:100%;text-align:left;font-family:inherit}
+  .side-btn:hover{background:var(--bg)}
+  .side-btn.active{background:var(--primary-l);color:var(--primary)}
+  .side-icon{font-size:18px;width:22px;text-align:center}
+  .app-header{margin-left:240px}
+  .content{margin-left:240px;padding:20px 24px 40px;max-width:calc(100vw - 240px)}
+  .bottom-nav{display:none}
+  .fab{bottom:24px;right:24px}
+  .modal-overlay{align-items:center}
+  .modal{border-radius:var(--r);max-height:85vh;max-width:520px;width:calc(100% - 48px);animation:fadeScaleIn .25s ease}
+  @keyframes fadeScaleIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+}
+@media(min-width:1100px){
+  .content{max-width:900px}
+  .summary-grid{grid-template-columns:repeat(4,1fr)}
+  .stats-grid{grid-template-columns:repeat(4,1fr)}
+}
+
+/* ANIMATIONS */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn .3s ease}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ═══════════════════════════════ LOGIN ═══════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">💰</div>
+    <h1 class="login-title">Pace<span>Budget</span></h1>
+    <p class="login-sub">단순한 기록을 넘어<br>소비 페이스를 관리하는 가계부</p>
+    <input class="login-input" type="text" id="login-name" placeholder="이름을 입력하세요" maxlength="20" autocomplete="off">
+    <button class="btn-login" onclick="doLogin()">시작하기 →</button>
+    <div class="login-features">
+      <div class="login-feat"><div class="login-feat-icon">📡</div>소비 속도 실시간 분석</div>
+      <div class="login-feat"><div class="login-feat-icon">🎯</div>목표 대비 현황 파악</div>
+      <div class="login-feat"><div class="login-feat-icon">📅</div>지난달 대비 비교</div>
+      <div class="login-feat"><div class="login-feat-icon">💡</div>오늘 사용 권장 금액</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ MAIN ═══════════════════════════════ -->
+<div id="main-screen">
+
+  <!-- Sidebar (desktop) -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">💰 Pace<span>Budget</span></div>
+      <div class="sidebar-user" id="sidebar-user"></div>
+    </div>
+    <div class="sidebar-nav">
+      <button class="side-btn active" onclick="nav('dashboard')" id="sd-dashboard"><span class="side-icon">📊</span>대시보드</button>
+      <button class="side-btn" onclick="nav('calendar')" id="sd-calendar"><span class="side-icon">📅</span>달력</button>
+      <button class="side-btn" onclick="nav('records')" id="sd-records"><span class="side-icon">📝</span>소비 기록</button>
+      <button class="side-btn" onclick="nav('stats')" id="sd-stats"><span class="side-icon">📈</span>통계</button>
+      <button class="side-btn" onclick="nav('categories')" id="sd-categories"><span class="side-icon">🏷️</span>카테고리</button>
+      <button class="side-btn" onclick="nav('settings')" id="sd-settings"><span class="side-icon">⚙️</span>설정</button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="app-header">
+    <div class="header-left">
+      <div class="header-logo">💰</div>
+      <div class="header-title" id="hd-title">대시보드</div>
+    </div>
+    <div class="header-month">
+      <button class="btn-icon" onclick="prevMonth()">‹</button>
+      <span class="month-label" id="hd-month"></span>
+      <button class="btn-icon" onclick="nextMonth()">›</button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    <div id="v-dashboard" class="fade-in"></div>
+    <div id="v-calendar" style="display:none"></div>
+    <div id="v-records" style="display:none"></div>
+    <div id="v-stats" style="display:none"></div>
+    <div id="v-categories" style="display:none"></div>
+    <div id="v-settings" style="display:none"></div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="bottom-nav">
+    <button class="nav-btn active" onclick="nav('dashboard')" id="nb-dashboard"><span class="nav-icon">📊</span><span class="nav-label">대시보드</span></button>
+    <button class="nav-btn" onclick="nav('calendar')" id="nb-calendar"><span class="nav-icon">📅</span><span class="nav-label">달력</span></button>
+    <button class="nav-btn" onclick="nav('records')" id="nb-records"><span class="nav-icon">📝</span><span class="nav-label">기록</span></button>
+    <button class="nav-btn" onclick="nav('stats')" id="nb-stats"><span class="nav-icon">📈</span><span class="nav-label">통계</span></button>
+    <button class="nav-btn" onclick="nav('settings')" id="nb-settings"><span class="nav-icon">⚙️</span><span class="nav-label">설정</span></button>
+  </div>
+
+  <!-- FAB -->
+  <button class="fab" onclick="openExpenseModal()" title="소비 추가">+</button>
+
+</div><!-- /main-screen -->
+
+<!-- ═══════════════════════════════ MODALS ═══════════════════════════════ -->
+
+<!-- Expense Modal -->
+<div class="modal-overlay" id="exp-modal" style="display:none" onclick="if(e=>e.target===document.getElementById('exp-modal'))closeExpModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-hd">
+      <span class="modal-title" id="exp-modal-title">소비 추가</span>
+      <button class="modal-close" onclick="closeExpModal()">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">날짜</label>
+      <input type="date" class="form-input" id="exp-date">
+    </div>
+    <div class="form-group">
+      <label class="form-label">금액 (원)</label>
+      <input type="number" class="form-input" id="exp-amount" placeholder="0" min="0" inputmode="numeric">
+    </div>
+    <div class="form-group">
+      <label class="form-label">카테고리</label>
+      <select class="form-select" id="exp-cat"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">메모</label>
+      <input type="text" class="form-input" id="exp-memo" placeholder="예: 점심 김치찌개">
+    </div>
+    <div class="form-group">
+      <label class="form-label">시간</label>
+      <input type="time" class="form-input" id="exp-time">
+    </div>
+    <button class="btn-primary" id="exp-save-btn" onclick="saveExpense()">저장</button>
+    <button class="btn-secondary" onclick="closeExpModal()">취소</button>
+  </div>
+</div>
+
+<!-- Category Modal -->
+<div class="modal-overlay" id="cat-modal" style="display:none" onclick="closeCatModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-hd">
+      <span class="modal-title" id="cat-modal-title">카테고리 추가</span>
+      <button class="modal-close" onclick="closeCatModal()">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">이름</label>
+      <input type="text" class="form-input" id="cat-name" placeholder="예: 식비, 카페, 쇼핑">
+    </div>
+    <div class="form-group">
+      <label class="form-label">색상</label>
+      <div class="color-grid" id="color-grid"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">비용 유형</label>
+      <div class="type-toggle">
+        <button class="type-btn active" id="tb-var" onclick="setCatType(false)">📊 변동비</button>
+        <button class="type-btn" id="tb-fix" onclick="setCatType(true)">🔒 고정비</button>
+      </div>
+      <p class="form-hint">고정비(월세, 보험 등)는 소비 페이스 분석에서 제외됩니다</p>
+    </div>
+    <div class="form-group">
+      <label class="form-label">월 목표 금액 (선택)</label>
+      <input type="number" class="form-input" id="cat-goal" placeholder="예: 300000">
+    </div>
+    <button class="btn-primary" id="cat-save-btn" onclick="saveCat()">저장</button>
+    <button class="btn-secondary" onclick="closeCatModal()">취소</button>
+  </div>
+</div>
+
+<!-- Goal Modal -->
+<div class="modal-overlay" id="goal-modal" style="display:none" onclick="closeGoalModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-hd">
+      <span class="modal-title" id="goal-modal-title">이번 달 목표 설정</span>
+      <button class="modal-close" onclick="closeGoalModal()">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">월 총 소비 목표 금액 (원)</label>
+      <input type="number" class="form-input" id="goal-input" placeholder="예: 900000" min="0" inputmode="numeric" oninput="updateGoalPreview()">
+      <p class="form-hint" id="goal-preview"></p>
+    </div>
+    <button class="btn-primary" onclick="saveGoal()">설정 완료</button>
+    <button class="btn-secondary" onclick="closeGoalModal()">취소</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+</div><!-- /app -->
+
+<script>
+// ════════════════════════════════════════════════════════════
+// CONSTANTS
+// ════════════════════════════════════════════════════════════
+const COLORS = ['#ef4444','#f97316','#f59e0b','#eab308','#84cc16','#22c55e','#10b981','#14b8a6','#06b6d4','#3b82f6','#6366f1','#8b5cf6','#a855f7','#ec4899','#f43f5e','#64748b'];
+const VIEWS = ['dashboard','calendar','records','stats','categories','settings'];
+const VIEW_LABELS = {dashboard:'대시보드',calendar:'달력',records:'소비 기록',stats:'통계',categories:'카테고리 관리',settings:'설정'};
+
+// ════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════
+let S = {
+  user: null,
+  view: 'dashboard',
+  monthKey: '',
+  selDate: null,
+  editExpId: null,
+  editCatId: null,
+  catIsFixed: false,
+  catColor: COLORS[10],
+  charts: {},
+};
+
+// ════════════════════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════════════════════
+function fmt(n) { return Math.abs(Math.round(n||0)).toLocaleString('ko-KR') + '원'; }
+function fmtN(n) { return Math.abs(Math.round(n||0)).toLocaleString('ko-KR'); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+function pad(n) { return String(n).padStart(2,'0'); }
+function monthKey(date) { return `${date.getFullYear()}-${pad(date.getMonth()+1)}`; }
+function parseKey(k) { const[y,m]=k.split('-').map(Number); return {year:y,month:m}; }
+function daysInMonth(y,m) { return new Date(y,m,0).getDate(); }
+function prevKey(k) {
+  const{year:y,month:m}=parseKey(k);
+  return m===1 ? `${y-1}-12` : `${y}-${pad(m-1)}`;
+}
+function nowDay() { return new Date().getDate(); }
+function isCurrentMonth(k) { return k === monthKey(new Date()); }
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ════════════════════════════════════════════════════════════
+// STORAGE (per-user)
+// ════════════════════════════════════════════════════════════
+function uk(key) { return `pb_${S.user}_${key}`; }
+function getGoals()     { return JSON.parse(localStorage.getItem(uk('goals'))      || '{}'); }
+function setGoals(d)    { localStorage.setItem(uk('goals'), JSON.stringify(d)); }
+function getCats()      { return JSON.parse(localStorage.getItem(uk('cats'))       || '[]'); }
+function setCats(d)     { localStorage.setItem(uk('cats'), JSON.stringify(d)); }
+function getExps()      { return JSON.parse(localStorage.getItem(uk('exps'))       || '[]'); }
+function setExps(d)     { localStorage.setItem(uk('exps'), JSON.stringify(d)); }
+
+function monthExps(k)   { return getExps().filter(e => e.date.startsWith(k)); }
+function catById(id)    { return getCats().find(c=>c.id===id) || {id:'del',name:'삭제된 카테고리',color:'#94a3b8',isFixed:false}; }
+function liveCats()     { return getCats().filter(c=>!c.deleted); }
+
+// ════════════════════════════════════════════════════════════
+// CALCULATIONS
+// ════════════════════════════════════════════════════════════
+function calcPace(k) {
+  const goals = getGoals();
+  const goal = goals[k];
+  if (!goal) return null;
+
+  const {year:y, month:m} = parseKey(k);
+  const totalGoal = goal.total;
+  const dim = daysInMonth(y, m);
+  const isCurrent = isCurrentMonth(k);
+  const day = isCurrent ? nowDay() : dim;
+
+  const allExps = monthExps(k);
+  const cats = getCats();
+
+  const fixedExps = allExps.filter(e => { const c=cats.find(x=>x.id===e.categoryId); return c&&c.isFixed; });
+  const varExps   = allExps.filter(e => { const c=cats.find(x=>x.id===e.categoryId); return !c||!c.isFixed; });
+
+  const fixedTotal = fixedExps.reduce((s,e)=>s+e.amount,0);
+  const varTotal   = varExps.reduce((s,e)=>s+e.amount,0);
+  const allTotal   = allExps.reduce((s,e)=>s+e.amount,0);
+
+  // Pro-rated targets
+  const dailyTarget = totalGoal / dim;
+  const targetSoFar = dailyTarget * day;
+
+  // Variable pace (exclude fixed from target)
+  const varBudget = Math.max(totalGoal - fixedTotal, 0);
+  const varDailyTarget = varBudget / dim;
+  const varTargetSoFar = varDailyTarget * day;
+  const paceDiff = varTotal - varTargetSoFar;
+  const totalDiff = allTotal - targetSoFar;
+
+  // Today's recommendation
+  const remDays = isCurrent ? Math.max(dim - day + 1, 1) : 1;
+  const remBudget = totalGoal - allTotal;
+  const recDaily = remBudget / remDays;
+
+  // Pace ratio (variable only)
+  const paceRatio = varTargetSoFar > 0 ? varTotal / varTargetSoFar : (varTotal > 0 ? 2 : 0);
+  const status = paceRatio < 0.9 ? 'green' : paceRatio < 1.1 ? 'yellow' : 'red';
+
+  return {totalGoal,dim,day,fixedTotal,varTotal,allTotal,targetSoFar,varTargetSoFar,
+          paceDiff,totalDiff,remDays,remBudget,recDaily,paceRatio,status,isCurrent,dailyTarget};
+}
+
+function calcLastMonth(k) {
+  const lk = prevKey(k);
+  const {year:ly,month:lm} = parseKey(lk);
+  const {year:cy,month:cm} = parseKey(k);
+  const ldim = daysInMonth(ly,lm);
+  const cdim = daysInMonth(cy,cm);
+  const isCur = isCurrentMonth(k);
+  const curDay = isCur ? nowDay() : cdim;
+
+  const lExps = monthExps(lk);
+  const cExps = monthExps(k);
+
+  const lTotal = lExps.reduce((s,e)=>s+e.amount,0);
+  const cTotal = cExps.reduce((s,e)=>s+e.amount,0);
+  const lUpToDay = lExps.filter(e=>parseInt(e.date.split('-')[2])<=curDay).reduce((s,e)=>s+e.amount,0);
+
+  const diff = cTotal - lUpToDay;
+  const pct  = lUpToDay>0 ? (diff/lUpToDay*100) : 0;
+  return {lTotal,cTotal,lUpToDay,diff,pct};
+}
+
+function calcCatAnalysis(k) {
+  const {year:y,month:m} = parseKey(k);
+  const dim = daysInMonth(y,m);
+  const isCur = isCurrentMonth(k);
+  const day = isCur ? nowDay() : dim;
+  const lk = prevKey(k);
+
+  const exps = monthExps(k);
+  const lExps = monthExps(lk);
+
+  return liveCats().map(cat => {
+    const ce = exps.filter(e=>e.categoryId===cat.id);
+    const le = lExps.filter(e=>e.categoryId===cat.id&&parseInt(e.date.split('-')[2])<=day);
+    const total = ce.reduce((s,e)=>s+e.amount,0);
+    const lTotal = le.reduce((s,e)=>s+e.amount,0);
+    const mGoal = cat.monthlyGoal||0;
+    const prorated = mGoal ? mGoal/dim*day : 0;
+    const goalDiff = mGoal ? total-prorated : null;
+    const lDiff = lTotal>0 ? total-lTotal : null;
+    const barPct = mGoal ? Math.min(total/mGoal*100,120) : 0;
+    return {...cat,total,lTotal,mGoal,prorated,goalDiff,lDiff,barPct};
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════════════════
+function nav(view) {
+  S.view = view;
+  VIEWS.forEach(v => {
+    const el = document.getElementById(`v-${v}`);
+    if(el) el.style.display = v===view ? 'block' : 'none';
+    const nb = document.getElementById(`nb-${v}`);
+    if(nb) nb.className = `nav-btn${v===view?' active':''}`;
+    const sd = document.getElementById(`sd-${v}`);
+    if(sd) sd.className = `side-btn${v===view?' active':''}`;
+  });
+  document.getElementById('hd-title').textContent = VIEW_LABELS[view];
+  // Destroy old charts
+  if(view !== 'stats') {
+    Object.values(S.charts).forEach(c=>{try{c.destroy()}catch(e){}});
+    S.charts = {};
+  }
+  renderView(view);
+}
+
+function prevMonth() {
+  const {year:y,month:m} = parseKey(S.monthKey);
+  const d = new Date(y, m-2, 1);
+  S.monthKey = monthKey(d);
+  S.selDate = null;
+  updateHeaderMonth();
+  renderView(S.view);
+}
+
+function nextMonth() {
+  const {year:y,month:m} = parseKey(S.monthKey);
+  const d = new Date(y, m, 1);
+  S.monthKey = monthKey(d);
+  S.selDate = null;
+  updateHeaderMonth();
+  renderView(S.view);
+}
+
+function updateHeaderMonth() {
+  const {year:y,month:m} = parseKey(S.monthKey);
+  document.getElementById('hd-month').textContent = `${y}년 ${m}월`;
+}
+
+// ════════════════════════════════════════════════════════════
+// RENDER VIEWS
+// ════════════════════════════════════════════════════════════
+function renderView(v) {
+  switch(v) {
+    case 'dashboard':  renderDashboard(); break;
+    case 'calendar':   renderCalendar();  break;
+    case 'records':    renderRecords();   break;
+    case 'stats':      renderStats();     break;
+    case 'categories': renderCats();      break;
+    case 'settings':   renderSettings();  break;
+  }
+}
+
+// ─── DASHBOARD ───
+function renderDashboard() {
+  const el = document.getElementById('v-dashboard');
+  const pace = calcPace(S.monthKey);
+  const goals = getGoals();
+  const {year:y,month:m} = parseKey(S.monthKey);
+
+  if (!goals[S.monthKey]) {
+    el.innerHTML = `
+      <div class="card" style="text-align:center;padding:40px 24px">
+        <div style="font-size:52px;margin-bottom:14px">🎯</div>
+        <div style="font-size:18px;font-weight:800;margin-bottom:8px">${y}년 ${m}월 목표를 설정해주세요</div>
+        <div style="font-size:14px;color:var(--txt2);margin-bottom:24px">목표 금액을 설정하면 소비 페이스 분석이 시작됩니다.</div>
+        <button class="btn-primary" onclick="openGoalModal()" style="max-width:220px;margin:0 auto">목표 설정하기</button>
+      </div>`;
+    return;
+  }
+
+  const lc = calcLastMonth(S.monthKey);
+  const catA = calcCatAnalysis(S.monthKey);
+
+  // Status
+  const stColors = {green:'var(--green)',yellow:'var(--yellow)',red:'var(--red)'};
+  const stLabels = {green:'절약 중 ✅',yellow:'목표 유지 ⚠️',red:'과소비 🔴'};
+  const stColor = stColors[pace.status];
+
+  // Gauge arc math (semicircle)
+  const R = 68, CX=90, CY=90;
+  const arcLen = Math.PI * R;
+  const fillRatio = Math.min(pace.paceRatio, 1.5) / 1.5;
+  const fillLen = fillRatio * arcLen;
+  const gaugeClr = stColors[pace.status];
+
+  // Category bars (top 6 by spend)
+  const topCats = catA.filter(c=>c.total>0).sort((a,b)=>b.total-a.total).slice(0,6);
+  const maxAmt = topCats[0]?.total||1;
+
+  const paceDiffText = pace.paceDiff >= 0
+    ? `목표보다 <b style="color:var(--red)">${fmt(pace.paceDiff)} 초과</b>`
+    : `목표보다 <b style="color:var(--green)">${fmt(Math.abs(pace.paceDiff))} 절약</b>`;
+
+  const lastDiffText = lc.diff >= 0
+    ? `지난달 동기보다 <b style="color:var(--red)">${fmt(lc.diff)} 더 사용</b> (+${lc.pct.toFixed(1)}%)`
+    : `지난달 동기보다 <b style="color:var(--green)">${fmt(Math.abs(lc.diff))} 절약</b> (${lc.pct.toFixed(1)}%)`;
+
+  el.innerHTML = `
+    <!-- Hero: Today's budget -->
+    <div class="hero-card">
+      <div class="hero-label">💡 오늘부터 하루 사용 권장 금액</div>
+      <div class="hero-amount">${fmt(Math.max(0,pace.recDaily))}</div>
+      <div class="hero-sub">
+        남은 ${pace.remDays}일 기준
+        <span class="status-chip">${stLabels[pace.status]}</span>
+      </div>
+    </div>
+
+    <!-- Gauge -->
+    <div class="gauge-card">
+      <div class="card-title">📡 소비 속도 게이지</div>
+      <div class="gauge-wrap">
+        <svg class="gauge-svg" viewBox="0 0 180 100" width="200" height="112">
+          <!-- track -->
+          <path d="M ${CX-R} ${CY} A ${R} ${R} 0 0 1 ${CX+R} ${CY}"
+            fill="none" stroke="#e2e8f0" stroke-width="13" stroke-linecap="round"/>
+          <!-- fill -->
+          <path d="M ${CX-R} ${CY} A ${R} ${R} 0 0 1 ${CX+R} ${CY}"
+            fill="none" stroke="${gaugeClr}" stroke-width="13" stroke-linecap="round"
+            stroke-dasharray="${fillLen.toFixed(1)} ${arcLen.toFixed(1)}"
+            style="transition:stroke-dasharray .8s ease"/>
+          <!-- target line at 66.7% (=100%) -->
+          <line x1="${CX}" y1="${CY-R-8}" x2="${CX}" y2="${CY-R+8}" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,2"/>
+        </svg>
+        <div class="gauge-label">
+          <div class="gauge-pct" style="color:${gaugeClr}">${Math.round(pace.paceRatio*100)}%</div>
+          <div class="gauge-desc">${paceDiffText}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-grid">
+      <div class="summary-box">
+        <div class="sum-label">이번 달 목표</div>
+        <div class="sum-val text-muted">${fmt(pace.totalGoal)}</div>
+        <div class="sum-diff" style="color:var(--txt3)">하루 ${fmt(pace.dailyTarget)}</div>
+      </div>
+      <div class="summary-box">
+        <div class="sum-label">현재 사용</div>
+        <div class="sum-val">${fmt(pace.allTotal)}</div>
+        <div class="sum-diff" style="color:var(--txt2)">${pace.day}일차</div>
+      </div>
+      <div class="summary-box">
+        <div class="sum-label">목표 대비</div>
+        <div class="sum-val ${pace.totalDiff>0?'text-red':'text-green'}">${pace.totalDiff>0?'+':''}${fmt(pace.totalDiff)}</div>
+        <div class="sum-diff" style="color:var(--txt2)">누적 기준</div>
+      </div>
+      <div class="summary-box">
+        <div class="sum-label">잔여 예산</div>
+        <div class="sum-val ${pace.remBudget<0?'text-red':'text-green'}">${fmt(Math.max(0,pace.remBudget))}</div>
+        <div class="sum-diff" style="color:var(--txt2)">${pace.remDays}일 남음</div>
+      </div>
+    </div>
+
+    <!-- Last month -->
+    <div class="card">
+      <div class="card-title">📅 지난달 대비</div>
+      <div class="compare-row">
+        <div class="compare-side">
+          <div class="compare-amt text-muted">${fmt(lc.lUpToDay)}</div>
+          <div class="compare-lbl">지난달 동기</div>
+        </div>
+        <div class="compare-arrow">→</div>
+        <div class="compare-side">
+          <div class="compare-amt">${fmt(lc.cTotal)}</div>
+          <div class="compare-lbl">이번 달</div>
+        </div>
+      </div>
+      <div class="compare-result">${lastDiffText}</div>
+    </div>
+
+    <!-- Category breakdown -->
+    <div class="card">
+      <div class="card-title">🏷️ 카테고리별 소비 현황</div>
+      ${topCats.length ? topCats.map(cat=>`
+        <div class="cat-bar">
+          <div class="cat-bar-top">
+            <span class="cat-bar-name"><span class="cat-dot" style="background:${cat.color}"></span>${cat.name}${cat.isFixed?'<span style="font-size:10px;color:var(--txt3);margin-left:3px">고정</span>':''}</span>
+            <span class="cat-bar-amt">${fmt(cat.total)}</span>
+          </div>
+          <div class="cat-bar-track">
+            <div class="cat-bar-fill" style="width:${Math.round(cat.total/maxAmt*100)}%;background:${cat.color}"></div>
+          </div>
+          ${cat.goalDiff!==null?`<div class="cat-bar-meta"><span></span><span style="color:${cat.goalDiff>0?'var(--red)':'var(--green)'}">${cat.goalDiff>0?'목표 초과 +':'목표 절약 '}${fmt(cat.goalDiff)}</span></div>`:''}
+        </div>
+      `).join('') : `<div class="empty" style="padding:24px"><div class="empty-ico" style="font-size:36px">📊</div><p class="empty-sub">소비 기록이 없습니다</p></div>`}
+    </div>
+  `;
+}
+
+// ─── CALENDAR ───
+function renderCalendar() {
+  const el = document.getElementById('v-calendar');
+  const {year:y,month:m} = parseKey(S.monthKey);
+  const dim = daysInMonth(y,m);
+  const firstDow = new Date(y,m-1,1).getDay();
+  const todaySt = todayStr();
+  const exps = monthExps(S.monthKey);
+
+  // Build daily stats
+  const dayData = {};
+  exps.forEach(e => {
+    const d = parseInt(e.date.split('-')[2]);
+    if(!dayData[d]) dayData[d] = {total:0,count:0,cats:new Set()};
+    dayData[d].total += e.amount;
+    dayData[d].count++;
+    const cat = catById(e.categoryId);
+    dayData[d].cats.add(cat.color);
+  });
+
+  const dows = ['일','월','화','수','목','금','토'];
+  let html = `
+    <div class="cal-dow-row">${dows.map((d,i)=>`<div class="cal-dow" style="${i===0?'color:var(--red)':i===6?'color:var(--primary)':''}">${d}</div>`).join('')}</div>
+    <div class="cal-grid">
+  `;
+
+  // Empty prefix cells
+  for(let i=0;i<firstDow;i++) html += `<div class="cal-cell other"></div>`;
+
+  for(let d=1;d<=dim;d++) {
+    const dateStr = `${y}-${pad(m)}-${pad(d)}`;
+    const dow = (firstDow+d-1)%7;
+    const isToday = dateStr===todaySt;
+    const isSel = S.selDate===dateStr;
+    const dd = dayData[d];
+    const cls = ['cal-cell'];
+    if(isToday) cls.push('today');
+    if(isSel) cls.push('selected');
+    if(dow===0) cls.push('sun');
+    if(dow===6) cls.push('sat');
+
+    const dotsHtml = dd ? [...dd.cats].slice(0,3).map(c=>`<div class="cal-dot-item" style="background:${c}"></div>`).join('') : '';
+
+    html += `
+      <div class="${cls.join(' ')}" onclick="selDate('${dateStr}')">
+        <div class="cal-num">${d}</div>
+        ${dd?`<div class="cal-amt">${fmtN(dd.total)}</div>`:''}
+        ${dotsHtml?`<div class="cal-dot">${dotsHtml}</div>`:''}
+      </div>`;
+  }
+  html += '</div>';
+
+  // Day panel
+  if(S.selDate) {
+    const [sy,sm,sd] = S.selDate.split('-');
+    const dayExps = exps.filter(e=>e.date===S.selDate).sort((a,b)=>(b.time||'').localeCompare(a.time||''));
+    const dayTotal = dayExps.reduce((s,e)=>s+e.amount,0);
+
+    const items = dayExps.length ? dayExps.map(e=>{
+      const c = catById(e.categoryId);
+      return `
+        <div class="exp-item">
+          <div class="exp-cat-dot" style="background:${c.color}"></div>
+          <div class="exp-info">
+            <div class="exp-cat-name">${c.name}${e.time?` · ${e.time}`:''}</div>
+            <div class="exp-memo">${e.memo||'(메모 없음)'}</div>
+          </div>
+          <div class="exp-right">
+            <div class="exp-amount">${fmt(e.amount)}</div>
+            <div class="exp-actions">
+              <button class="btn-xs" onclick="editExp('${e.id}')">수정</button>
+              <button class="btn-xs del" onclick="delExp('${e.id}')">삭제</button>
+            </div>
+          </div>
+        </div>`;
+    }).join('') : `<div style="text-align:center;padding:16px 0;color:var(--txt2);font-size:13px">소비 기록이 없습니다</div>`;
+
+    html += `
+      <div class="day-panel">
+        <div class="day-panel-hd">
+          <span class="day-panel-title">${parseInt(sm)}월 ${parseInt(sd)}일</span>
+          <span class="day-panel-total">${fmt(dayTotal)}</span>
+        </div>
+        ${items}
+        <button class="btn-add" onclick="openExpenseModal('${S.selDate}')" style="margin-top:12px">+ 소비 추가</button>
+      </div>`;
+  }
+
+  el.innerHTML = html;
+
+  if(S.selDate) {
+    setTimeout(()=>{
+      document.querySelector('.day-panel')?.scrollIntoView({behavior:'smooth',block:'nearest'});
+    },80);
+  }
+}
+
+function selDate(d) {
+  S.selDate = S.selDate===d ? null : d;
+  renderCalendar();
+}
+
+// ─── RECORDS ───
+function renderRecords() {
+  const el = document.getElementById('v-records');
+  const exps = monthExps(S.monthKey);
+  if(!exps.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-ico">📝</div><div class="empty-title">이번 달 소비 기록이 없습니다</div><div class="empty-sub">아래 + 버튼을 눌러 소비를 기록해보세요</div></div>`;
+    return;
+  }
+
+  const groups = {};
+  exps.forEach(e => { if(!groups[e.date]) groups[e.date]=[]; groups[e.date].push(e); });
+  const sortedDates = Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+
+  el.innerHTML = sortedDates.map(dt => {
+    const[dy,dm,dd] = dt.split('-');
+    const dayExps = groups[dt].sort((a,b)=>(b.time||'').localeCompare(a.time||''));
+    const dayTotal = dayExps.reduce((s,e)=>s+e.amount,0);
+    const dow = ['일','월','화','수','목','금','토'][new Date(dt).getDay()];
+    const items = dayExps.map(e=>{
+      const c = catById(e.categoryId);
+      return `
+        <div class="exp-item">
+          <div class="exp-cat-dot" style="background:${c.color}"></div>
+          <div class="exp-info">
+            <div class="exp-cat-name">${c.name}${e.time?` · ${e.time}`:''}</div>
+            <div class="exp-memo">${e.memo||'(메모 없음)'}</div>
+          </div>
+          <div class="exp-right">
+            <div class="exp-amount">${fmt(e.amount)}</div>
+            <div class="exp-actions">
+              <button class="btn-xs" onclick="editExp('${e.id}')">수정</button>
+              <button class="btn-xs del" onclick="delExp('${e.id}')">삭제</button>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+    return `
+      <div class="date-group">
+        <div class="date-group-hd">
+          <span class="date-lbl">${parseInt(dm)}월 ${parseInt(dd)}일 (${dow})</span>
+          <span class="date-total">${fmt(dayTotal)}</span>
+        </div>
+        <div class="card" style="padding:0 16px">${items}</div>
+      </div>`;
+  }).join('');
+}
+
+// ─── STATS ───
+function renderStats() {
+  const el = document.getElementById('v-stats');
+  const pace = calcPace(S.monthKey);
+  const catA = calcCatAnalysis(S.monthKey);
+  const allExps = getExps();
+
+  // Last 6 months
+  const months6 = [];
+  for(let i=5;i>=0;i--) {
+    const {year:y,month:m} = parseKey(S.monthKey);
+    const d = new Date(y,m-1-i,1);
+    months6.push(monthKey(d));
+  }
+  const m6totals = months6.map(k=>allExps.filter(e=>e.date.startsWith(k)).reduce((s,e)=>s+e.amount,0));
+  const m6labels = months6.map(k=>{ const {month:m}=parseKey(k); return `${m}월`; });
+
+  const cats = catA.filter(c=>c.total>0).sort((a,b)=>b.total-a.total);
+  const topCats = cats.slice(0,8);
+  const mostUsed = cats[0];
+  const leastUsed = cats[cats.length-1];
+
+  const achRate = pace ? Math.round(pace.allTotal/pace.totalGoal*100) : 0;
+
+  let statsBoxes = '';
+  if(pace) {
+    statsBoxes = `
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--primary)">${fmt(pace.totalGoal)}</div>
+          <div class="stat-lbl">이번 달 목표</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">${fmt(pace.allTotal)}</div>
+          <div class="stat-lbl">현재 사용</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:${pace.remBudget>=0?'var(--green)':'var(--red)'}">${fmt(Math.max(0,pace.remBudget))}</div>
+          <div class="stat-lbl">잔여 예산</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:${achRate<=100?'var(--green)':'var(--red)'}">${achRate}%</div>
+          <div class="stat-lbl">목표 소진율</div>
+        </div>
+      </div>`;
+  }
+
+  const catRows = cats.map(cat=>{
+    const barW = cat.mGoal ? Math.min(cat.total/cat.mGoal*100,120) : 0;
+    const barColor = cat.total>(cat.mGoal||Infinity) ? 'var(--red)' : cat.color;
+    return `
+      <div class="cat-bar" style="margin-bottom:14px">
+        <div class="cat-bar-top">
+          <span class="cat-bar-name">
+            <span class="cat-dot" style="background:${cat.color}"></span>
+            ${cat.name}
+            <span style="font-size:10px;color:var(--txt3)">${cat.isFixed?'고정':'변동'}</span>
+          </span>
+          <span class="cat-bar-amt">${fmt(cat.total)}</span>
+        </div>
+        ${cat.mGoal?`
+          <div class="cat-bar-track">
+            <div class="cat-bar-fill" style="width:${barW}%;background:${barColor}"></div>
+          </div>
+          <div class="cat-bar-meta">
+            <span>목표 ${fmt(cat.mGoal)}</span>
+            <span style="color:${cat.goalDiff>0?'var(--red)':'var(--green)'}">
+              ${cat.goalDiff>0?'+':''}${fmt(cat.goalDiff)} (${Math.round(cat.total/cat.mGoal*100)}%)
+            </span>
+          </div>` : `
+          <div class="prog-bar"><div class="prog-fill" style="width:${Math.round(cat.total/(cats[0]?.total||1)*100)}%;background:${cat.color}"></div></div>`}
+      </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    ${statsBoxes}
+    <div class="card">
+      <div class="card-title">📊 월별 소비 추이 (최근 6개월)</div>
+      <canvas id="chart-monthly" height="200"></canvas>
+    </div>
+    ${topCats.length?`
+    <div class="card">
+      <div class="card-title">🥧 카테고리별 비율</div>
+      <canvas id="chart-cat" height="220"></canvas>
+    </div>`:''}
+    ${mostUsed?`
+    <div class="summary-grid">
+      <div class="summary-box">
+        <div class="sum-label">💸 가장 많이 사용</div>
+        <div style="width:10px;height:10px;border-radius:50%;background:${mostUsed.color};margin:4px auto"></div>
+        <div style="font-size:14px;font-weight:700;margin-top:2px">${mostUsed.name}</div>
+        <div style="font-size:12px;color:var(--txt2)">${fmt(mostUsed.total)}</div>
+      </div>
+      ${leastUsed&&leastUsed!==mostUsed?`
+      <div class="summary-box">
+        <div class="sum-label">💰 가장 적게 사용</div>
+        <div style="width:10px;height:10px;border-radius:50%;background:${leastUsed.color};margin:4px auto"></div>
+        <div style="font-size:14px;font-weight:700;margin-top:2px">${leastUsed.name}</div>
+        <div style="font-size:12px;color:var(--txt2)">${fmt(leastUsed.total)}</div>
+      </div>`:''}
+    </div>`:''}
+    <div class="card">
+      <div class="card-title">🏷️ 카테고리 상세</div>
+      ${cats.length?catRows:`<div class="empty" style="padding:20px"><p class="empty-sub">소비 기록이 없습니다</p></div>`}
+    </div>
+  `;
+
+  setTimeout(()=>{
+    const mCtx = document.getElementById('chart-monthly');
+    if(mCtx) {
+      if(S.charts.monthly) S.charts.monthly.destroy();
+      S.charts.monthly = new Chart(mCtx,{
+        type:'bar',
+        data:{
+          labels:m6labels,
+          datasets:[{
+            label:'소비 금액',
+            data:m6totals,
+            backgroundColor:months6.map(k=>k===S.monthKey?'#6366f1':'#c7d2fe'),
+            borderRadius:6,
+            borderSkipped:false,
+          }]
+        },
+        options:{
+          responsive:true,
+          plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${fmt(ctx.raw)}`}}},
+          scales:{y:{ticks:{callback:v=>v>=10000?`${v/10000}만`:v.toLocaleString()},grid:{color:'#f1f5f9'}},x:{grid:{display:false}}}
+        }
+      });
+    }
+    const cCtx = document.getElementById('chart-cat');
+    if(cCtx&&topCats.length) {
+      if(S.charts.cat) S.charts.cat.destroy();
+      S.charts.cat = new Chart(cCtx,{
+        type:'doughnut',
+        data:{
+          labels:topCats.map(c=>c.name),
+          datasets:[{data:topCats.map(c=>c.total),backgroundColor:topCats.map(c=>c.color),borderWidth:3,borderColor:'#fff'}]
+        },
+        options:{
+          responsive:true,
+          cutout:'60%',
+          plugins:{legend:{position:'bottom',labels:{font:{size:12},padding:12,usePointStyle:true}},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${fmt(ctx.raw)}`}}}
+        }
+      });
+    }
+  },120);
+}
+
+// ─── CATEGORIES ───
+function renderCats() {
+  const el = document.getElementById('v-categories');
+  const cats = liveCats();
+
+  if(!cats.length) {
+    el.innerHTML = `
+      <div class="empty"><div class="empty-ico">🏷️</div><div class="empty-title">카테고리가 없습니다</div><div class="empty-sub">카테고리를 추가하여 소비를 분류해보세요</div></div>
+      <button class="btn-add" onclick="openAddCat()">+ 카테고리 추가</button>`;
+    return;
+  }
+
+  el.innerHTML = cats.map(cat=>`
+    <div class="cat-item">
+      <div class="cat-icon-wrap" style="background:${cat.color}20">
+        <span style="font-size:18px">${catEmoji(cat)}</span>
+      </div>
+      <div class="cat-info">
+        <div class="cat-name">${cat.name}</div>
+        <div class="cat-meta">${cat.isFixed?'🔒 고정비':'📊 변동비'}${cat.monthlyGoal?` · 월 목표 ${fmt(cat.monthlyGoal)}`:''}</div>
+        <div style="width:10px;height:10px;border-radius:50%;background:${cat.color};display:inline-block;margin-top:3px"></div>
+      </div>
+      <div class="cat-acts">
+        <button class="btn-xs" onclick="openEditCat('${cat.id}')">수정</button>
+        <button class="btn-xs del" onclick="deleteCat('${cat.id}')">삭제</button>
+      </div>
+    </div>
+  `).join('') + `<button class="btn-add" onclick="openAddCat()" style="margin-top:8px">+ 카테고리 추가</button>`;
+}
+
+function catEmoji(cat) {
+  const n = cat.name;
+  if(/식비|밥|음식|식사|점심|저녁/.test(n)) return '🍱';
+  if(/카페|커피|음료/.test(n)) return '☕';
+  if(/쇼핑|옷|패션/.test(n)) return '🛍️';
+  if(/교통|버스|지하철|택시|주유/.test(n)) return '🚇';
+  if(/문화|영화|공연|전시/.test(n)) return '🎬';
+  if(/월세|집|관리비/.test(n)) return '🏠';
+  if(/보험/.test(n)) return '🛡️';
+  if(/여행|숙박/.test(n)) return '✈️';
+  if(/운동|헬스|스포츠/.test(n)) return '💪';
+  if(/의료|병원|약/.test(n)) return '🏥';
+  if(/통신|핸드폰|인터넷/.test(n)) return '📱';
+  if(/구독|넷플|유튜브/.test(n)) return '📺';
+  return '📌';
+}
+
+// ─── SETTINGS ───
+function renderSettings() {
+  const el = document.getElementById('v-settings');
+  const goals = getGoals();
+  const goal = goals[S.monthKey];
+  const {year:y,month:m} = parseKey(S.monthKey);
+  const dim = daysInMonth(y,m);
+
+  el.innerHTML = `
+    <div class="set-section">
+      <div class="card">
+        <div class="card-title">👤 계정</div>
+        <div class="set-item"><span class="set-label">이름</span><span class="set-val">${S.user}</span></div>
+        <div class="set-item" style="border:none">
+          <span class="set-label">로그아웃</span>
+          <button class="btn-xs del" onclick="logout()" style="padding:5px 12px">로그아웃</button>
+        </div>
+      </div>
+    </div>
+    <div class="set-section">
+      <div class="card">
+        <div class="card-title">🎯 ${y}년 ${m}월 목표</div>
+        <div class="set-item"><span class="set-label">월 목표 금액</span><span class="set-val">${goal?fmt(goal.total):'미설정'}</span></div>
+        <div class="set-item" style="border:none"><span class="set-label">하루 목표 금액</span><span class="set-val">${goal?fmt(goal.total/dim):'-'}</span></div>
+        <button class="btn-primary" onclick="openGoalModal()" style="margin-top:8px">${goal?'목표 수정':'목표 설정'}</button>
+      </div>
+    </div>
+    <div class="set-section">
+      <div class="card" style="text-align:center;color:var(--txt2);font-size:12px;padding:20px">
+        <div style="font-size:20px;margin-bottom:6px">💰 PaceBudget</div>
+        <div>소비 페이스를 관리하는 스마트한 가계부</div>
+        <div style="margin-top:4px;color:var(--txt3)">v1.0 · 데이터는 기기에 안전하게 저장됩니다</div>
+      </div>
+    </div>
+  `;
+}
+
+// ════════════════════════════════════════════════════════════
+// EXPENSE MODAL
+// ════════════════════════════════════════════════════════════
+function openExpenseModal(dateStr=null) {
+  S.editExpId = null;
+  document.getElementById('exp-modal-title').textContent = '소비 추가';
+  document.getElementById('exp-save-btn').textContent = '저장';
+  document.getElementById('exp-date').value = dateStr || todayStr();
+  document.getElementById('exp-amount').value = '';
+  document.getElementById('exp-memo').value = '';
+  const now = new Date();
+  document.getElementById('exp-time').value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  fillCatSelect(null);
+  document.getElementById('exp-modal').style.display = 'flex';
+  setTimeout(()=>document.getElementById('exp-amount').focus(),200);
+}
+
+function editExp(id) {
+  const e = getExps().find(x=>x.id===id);
+  if(!e) return;
+  S.editExpId = id;
+  document.getElementById('exp-modal-title').textContent = '소비 수정';
+  document.getElementById('exp-save-btn').textContent = '수정 완료';
+  document.getElementById('exp-date').value = e.date;
+  document.getElementById('exp-amount').value = e.amount;
+  document.getElementById('exp-memo').value = e.memo||'';
+  document.getElementById('exp-time').value = e.time||'';
+  fillCatSelect(e.categoryId);
+  document.getElementById('exp-modal').style.display = 'flex';
+}
+
+function fillCatSelect(selId) {
+  const cats = liveCats();
+  const sel = document.getElementById('exp-cat');
+  if(!cats.length) {
+    sel.innerHTML = '<option value="">카테고리가 없습니다 (먼저 추가하세요)</option>';
+    return;
+  }
+  sel.innerHTML = cats.map(c=>`<option value="${c.id}"${c.id===selId?' selected':''}>${c.isFixed?'🔒 ':''}${c.name}</option>`).join('');
+}
+
+function closeExpModal() {
+  document.getElementById('exp-modal').style.display = 'none';
+  S.editExpId = null;
+}
+
+function saveExpense() {
+  const date = document.getElementById('exp-date').value;
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  const catId = document.getElementById('exp-cat').value;
+  const memo = document.getElementById('exp-memo').value.trim();
+  const time = document.getElementById('exp-time').value;
+
+  if(!date){ alert('날짜를 입력해주세요'); return; }
+  if(!amount||isNaN(amount)||amount<=0){ alert('올바른 금액을 입력해주세요'); return; }
+  if(!catId){ alert('카테고리를 선택해주세요'); return; }
+
+  const exps = getExps();
+  if(S.editExpId) {
+    const idx = exps.findIndex(e=>e.id===S.editExpId);
+    if(idx>=0) exps[idx] = {...exps[idx],date,amount,categoryId:catId,memo,time};
+    toast('소비 기록이 수정되었습니다');
+  } else {
+    exps.push({id:uid(),date,amount,categoryId:catId,memo,time,createdAt:Date.now()});
+    toast('소비가 추가되었습니다');
+  }
+  setExps(exps);
+  closeExpModal();
+  renderView(S.view);
+}
+
+function delExp(id) {
+  if(!confirm('이 소비 기록을 삭제하시겠습니까?')) return;
+  setExps(getExps().filter(e=>e.id!==id));
+  toast('삭제되었습니다');
+  renderView(S.view);
+}
+
+// ════════════════════════════════════════════════════════════
+// CATEGORY MODAL
+// ════════════════════════════════════════════════════════════
+function openAddCat() {
+  S.editCatId = null;
+  S.catIsFixed = false;
+  S.catColor = COLORS[Math.floor(Math.random()*COLORS.length)];
+  document.getElementById('cat-modal-title').textContent = '카테고리 추가';
+  document.getElementById('cat-save-btn').textContent = '추가';
+  document.getElementById('cat-name').value = '';
+  document.getElementById('cat-goal').value = '';
+  setCatType(false);
+  renderColorPicker();
+  document.getElementById('cat-modal').style.display = 'flex';
+  setTimeout(()=>document.getElementById('cat-name').focus(),200);
+}
+
+function openEditCat(id) {
+  const cat = getCats().find(c=>c.id===id);
+  if(!cat) return;
+  S.editCatId = id;
+  S.catIsFixed = cat.isFixed;
+  S.catColor = cat.color;
+  document.getElementById('cat-modal-title').textContent = '카테고리 수정';
+  document.getElementById('cat-save-btn').textContent = '수정 완료';
+  document.getElementById('cat-name').value = cat.name;
+  document.getElementById('cat-goal').value = cat.monthlyGoal||'';
+  setCatType(cat.isFixed);
+  renderColorPicker();
+  document.getElementById('cat-modal').style.display = 'flex';
+}
+
+function closeCatModal() {
+  document.getElementById('cat-modal').style.display = 'none';
+  S.editCatId = null;
+}
+
+function renderColorPicker() {
+  document.getElementById('color-grid').innerHTML = COLORS.map(c=>`
+    <div class="col-opt${c===S.catColor?' sel':''}" style="background:${c}" onclick="pickColor('${c}')"></div>
+  `).join('');
+}
+
+function pickColor(c) {
+  S.catColor = c;
+  renderColorPicker();
+}
+
+function setCatType(isFixed) {
+  S.catIsFixed = isFixed;
+  document.getElementById('tb-var').className = `type-btn${!isFixed?' active':''}`;
+  document.getElementById('tb-fix').className = `type-btn${isFixed?' active':''}`;
+}
+
+function saveCat() {
+  const name = document.getElementById('cat-name').value.trim();
+  const goalV = parseFloat(document.getElementById('cat-goal').value);
+  const monthlyGoal = (!isNaN(goalV)&&goalV>0) ? goalV : null;
+
+  if(!name){ alert('카테고리 이름을 입력해주세요'); return; }
+
+  const cats = getCats();
+  if(S.editCatId) {
+    const idx = cats.findIndex(c=>c.id===S.editCatId);
+    if(idx>=0) cats[idx] = {...cats[idx],name,color:S.catColor,isFixed:S.catIsFixed,monthlyGoal};
+    toast(`'${name}' 카테고리가 수정되었습니다`);
+  } else {
+    cats.push({id:uid(),name,color:S.catColor,isFixed:S.catIsFixed,monthlyGoal,deleted:false});
+    toast(`'${name}' 카테고리가 추가되었습니다`);
+  }
+  setCats(cats);
+  closeCatModal();
+  renderView(S.view);
+}
+
+function deleteCat(id) {
+  const cat = getCats().find(c=>c.id===id);
+  if(!cat) return;
+  if(!confirm(`'${cat.name}' 카테고리를 삭제하시겠습니까?\n해당 카테고리의 소비 기록은 "삭제된 카테고리"로 변경됩니다.`)) return;
+  const cats = getCats();
+  const idx = cats.findIndex(c=>c.id===id);
+  if(idx>=0) cats[idx].deleted = true;
+  setCats(cats);
+  toast('카테고리가 삭제되었습니다');
+  renderView(S.view);
+}
+
+// ════════════════════════════════════════════════════════════
+// GOAL MODAL
+// ════════════════════════════════════════════════════════════
+function openGoalModal() {
+  const goals = getGoals();
+  const g = goals[S.monthKey];
+  const {year:y,month:m} = parseKey(S.monthKey);
+  document.getElementById('goal-modal-title').textContent = `${y}년 ${m}월 목표 설정`;
+  document.getElementById('goal-input').value = g?g.total:'';
+  updateGoalPreview();
+  document.getElementById('goal-modal').style.display = 'flex';
+  setTimeout(()=>document.getElementById('goal-input').focus(),200);
+}
+
+function closeGoalModal() {
+  document.getElementById('goal-modal').style.display = 'none';
+}
+
+function updateGoalPreview() {
+  const v = parseFloat(document.getElementById('goal-input').value);
+  const {year:y,month:m} = parseKey(S.monthKey);
+  const dim = daysInMonth(y,m);
+  const p = document.getElementById('goal-preview');
+  if(!isNaN(v)&&v>0) p.textContent = `하루 평균 목표: ${fmt(v/dim)} (${dim}일 기준)`;
+  else p.textContent = '';
+}
+
+function saveGoal() {
+  const v = parseFloat(document.getElementById('goal-input').value);
+  if(isNaN(v)||v<=0){ alert('올바른 금액을 입력해주세요'); return; }
+  const goals = getGoals();
+  goals[S.monthKey] = {total:v};
+  setGoals(goals);
+  toast(`${fmt(v)} 목표가 설정되었습니다`);
+  closeGoalModal();
+  renderView(S.view);
+}
+
+// ════════════════════════════════════════════════════════════
+// LOGIN / LOGOUT
+// ════════════════════════════════════════════════════════════
+function doLogin() {
+  const name = document.getElementById('login-name').value.trim();
+  if(!name){ alert('이름을 입력해주세요'); return; }
+  S.user = name;
+  localStorage.setItem('pb_cur_user', name);
+  startApp();
+}
+
+function logout() {
+  if(!confirm('로그아웃 하시겠습니까?')) return;
+  localStorage.removeItem('pb_cur_user');
+  S.user = null;
+  document.getElementById('main-screen').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-name').value = '';
+}
+
+function startApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('main-screen').style.display = 'flex';
+  document.getElementById('sidebar-user').textContent = `👤 ${S.user}`;
+
+  S.monthKey = monthKey(new Date());
+  S.selDate = null;
+  updateHeaderMonth();
+  nav('dashboard');
+
+  // Prompt goal if not set
+  const goals = getGoals();
+  if(!goals[S.monthKey]) {
+    setTimeout(()=>openGoalModal(),400);
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', ()=>{
+  // Enter key on login
+  document.getElementById('login-name').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+  // Enter key on expense
+  document.getElementById('exp-amount').addEventListener('keydown', e=>{ if(e.key==='Enter') saveExpense(); });
+  // Close modals on overlay click
+  document.getElementById('exp-modal').addEventListener('click', function(e){ if(e.target===this) closeExpModal(); });
+  document.getElementById('cat-modal').addEventListener('click', function(e){ if(e.target===this) closeCatModal(); });
+  document.getElementById('goal-modal').addEventListener('click', function(e){ if(e.target===this) closeGoalModal(); });
+
+  const saved = localStorage.getItem('pb_cur_user');
+  if(saved) { S.user = saved; startApp(); }
+});
+</script>
+</body>
+</html>
